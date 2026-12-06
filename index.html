@@ -105,6 +105,27 @@ td.acc{text-align:left;white-space:normal;min-width:110px}
 .pill.transfer{color:var(--accent)}
 .stats.three{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .acts{white-space:nowrap}
+.bs{padding-bottom:12px}
+.bs-grp{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:16px 0 6px;border-bottom:2px solid var(--fg);font-weight:700;text-transform:uppercase;font-size:.74rem;letter-spacing:.08em;color:var(--muted)}
+.bs-grp b{font-size:1.05rem;letter-spacing:0;color:var(--fg);font-variant-numeric:tabular-nums}
+.bs-grp b.neg{color:var(--bad)}
+.bsrow{border-bottom:1px solid var(--line)}
+.bsrow.fold>summary{padding:9px 0;gap:10px}
+.bsrow.fold[open]>summary{margin-bottom:2px}
+.bsrow .chev{width:22px;height:22px;font-size:1rem}
+.bsrow .bn{min-width:0;flex:1 1 auto;font-weight:600;overflow-wrap:anywhere}
+.bsrow .bn small{display:block;color:var(--muted);font-weight:500;font-size:.74rem}
+.bsrow .sumr{font-size:1rem}
+.bsbody{display:grid;gap:8px;padding:2px 0 14px 32px;min-width:0}
+.bs-net{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0 6px;border-top:2px solid var(--fg);margin-top:10px;font:800 1.2rem var(--display)}
+.bs-net b{font-variant-numeric:tabular-nums}
+.bs-toggle{display:flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer}
+.bs-toggle input{width:18px;height:18px;accent-color:var(--accent)}
+.mini th,.mini td{padding:5px 6px;font-size:.84rem}
+.mini td.details{min-width:0;width:100%}
+.mini th{white-space:normal;line-height:1.2}
+.mini td:last-child,.mini th:last-child{text-align:right}
+@media (max-width:520px){.bsbody{padding-left:0}}
 .fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:nowrap;border-radius:10px;-webkit-tap-highlight-color:transparent}
 .fold>summary::-webkit-details-marker{display:none}
 .fold>summary h2{font-size:1.05rem;min-width:0;flex:1 1 auto}
@@ -165,7 +186,7 @@ table.rec td:first-child{position:sticky;left:0;background:var(--surface);z-inde
 </head>
 <body>
 <header><div class="wrap">
-  <div class="head"><h1>Manage <span>My Money</span></h1><span class="status"><span id="status">Loading…</span><br><span id="appVer">Version 10 · 5 Nov 2026</span></span></div>
+  <div class="head"><h1>Manage <span>My Money</span></h1><span class="status"><span id="status">Loading…</span><br><span id="appVer">Version 12 · 6 Dec 2026</span></span></div>
   <nav role="tablist">
     <button role="tab" data-tab="budget" aria-selected="true">Budget</button>
     <button role="tab" data-tab="tracker" aria-selected="false">Monthly tracker</button>
@@ -216,12 +237,14 @@ table.rec td:first-child{position:sticky;left:0;background:var(--surface);z-inde
     <h3 style="margin-bottom:10px" id="entryTitle">Add an entry</h3>
     <form class="form" id="txForm">
       <label>Date<input type="date" id="txDate" required></label>
-      <label>Type<select id="txType"><option value="expense">Expense</option><option value="income">Income</option><option value="savings">Savings</option><option value="repay">Repayment (Afterpay, Zip, card)</option><option value="transfer">Transfer between accounts</option></select></label>
+      <label>Type<select id="txType"><option value="expense">Expense</option><option value="income">Income</option><option value="savings">Savings</option><option value="repay">Repayment (loan, card, pay later)</option><option value="transfer">Transfer between accounts</option></select></label>
       <label id="lblCat">Category<select id="txCat"></select></label>
       <label><span id="acctLbl">Paid from</span><select id="txAcct" required></select></label>
       <label id="lblTo" hidden><span id="toLbl">To account</span><select id="txTo"></select></label>
       <label>Note<input id="txDesc" placeholder="e.g. Woolworths"></label>
       <label>Amount ($)<input id="txAmt" type="number" step="0.01" min="0" inputmode="decimal" required></label>
+      <label id="lblRep">Repeat<select id="txRep"><option value="">Doesn't repeat</option><option value="week">Every week</option><option value="fortnight">Every fortnight</option><option value="month">Every month</option><option value="quarter">Every quarter</option><option value="year">Every year</option></select></label>
+      <label id="lblUntil" hidden>Until (optional)<input type="date" id="txUntil"></label>
       <div class="row" style="gap:8px;justify-content:flex-start"><button class="btn" type="submit" id="txSubmit">Add</button><button class="btn ghost" type="button" id="txCancel" hidden>Cancel</button></div>
     </form>
     <p class="note" id="txMsg" style="margin-top:8px" aria-live="polite">Each entry updates its category, its account balance and the ledger.</p>
@@ -234,6 +257,10 @@ table.rec td:first-child{position:sticky;left:0;background:var(--surface);z-inde
   </div></div>
 <details class="card fold" data-fold="bva"><summary><span class="chev" aria-hidden="true">›</span><h2>Budget vs actual</h2><span class="sumr" id="tMonthLbl"></span></summary><div class="scroll" id="catTable"></div></details>
   <details class="card fold" data-fold="entries"><summary><span class="chev" aria-hidden="true">›</span><h2>Entries</h2><span class="sumr" id="txCount"></span></summary><div class="scroll" id="txList"></div></details>
+  <details class="card fold" data-fold="rules"><summary><span class="chev" aria-hidden="true">›</span><h2>Recurring payments</h2><span class="sumr" id="ruleSum"></span></summary>
+    <p class="note" style="margin-bottom:10px">To add one, fill in the entry form and choose how often it repeats. Each payment is added to its account automatically on its due date, whenever you next open the app. Changes here only affect future payments.</p>
+    <div class="scroll" id="ruleList"></div>
+    <p class="note" id="ruleMsg" style="margin-top:10px" aria-live="polite"></p></details>
 </section>
 
 <!-- LEDGER -->
@@ -262,12 +289,11 @@ table.rec td:first-child{position:sticky;left:0;background:var(--surface);z-inde
 <!-- ACCOUNTS -->
 <section class="panel" id="tab-accounts" hidden>
   <div class="row"><h2>Accounts</h2><button class="btn ghost" id="addAcct2" type="button">+ Add account</button></div>
-  <div class="card"><div class="stats three">
-    <div class="stat"><h3>Money in accounts</h3><div class="v" id="aCash"></div></div>
-    <div class="stat"><h3>Owed (cards, pay later, loans)</h3><div class="v" id="aOwed"></div></div>
-    <div class="stat"><h3>Net balance</h3><div class="v" id="aNet"></div></div>
-  </div></div>
-  <div class="acct-grid" id="acctCards"></div>
+  <div class="card bs">
+    <div class="row"><h2>Balance sheet</h2><span class="note" id="bsDate"></span></div>
+    <div id="acctCards"></div>
+    <label class="note bs-toggle"><input type="checkbox" id="bsHide"> <span id="bsHideLbl">Hide unused $0 accounts</span></label>
+  </div>
   <details class="card fold" data-fold="rec" id="recCard"><summary><span class="chev" aria-hidden="true">›</span><h2 id="recTitle">Reconcile an account</h2><span class="sumr" id="recSum"></span></summary>
     <p class="note" style="margin-bottom:12px">Check the app against your statement or banking app. Enter the statement date and balance, then tick each entry that appears on the statement. When the difference is $0.00 the account is reconciled.</p>
     <div class="form">
@@ -360,7 +386,7 @@ function seed(){
     expenses:[it("Rent/mortgage",500),it("Electric",150),it("Gas",225),it("Cell phone",200),it("Groceries",500),it("Fuel",200),it("Car payment",275),it("Credit cards",120),it("Auto insurance",300),it("Water",100),it("Miscellaneous",100),it("Car finance",1325)],
     savings:[],tx:[]};
 }
-function migrate(d){d.savings=d.savings||[];d.tx=d.tx||[];d.recs=d.recs||[];
+function migrate(d){d.savings=d.savings||[];d.tx=d.tx||[];d.recs=d.recs||[];d.rules=d.rules||[];
   if(!Array.isArray(d.accounts))d.accounts=[];
   if(!d.presetV1){PRESET.forEach(([n,k])=>{if(!d.accounts.some(a=>a.name.trim().toLowerCase()===n.toLowerCase()))d.accounts.push({id:uid(),name:n,kind:k,opening:0,limit:0})});d.presetV1=1}
   if(!d.accounts.length)d.accounts.push({id:uid(),name:"Cash",kind:"cash",opening:0,limit:0});
@@ -481,10 +507,10 @@ function startEdit(id){const t=S.tx.find(x=>x.id===id);if(!t)return;editing=id;
   if(t.type!=="transfer"&&![...txCat.options].some(o=>o.value===t.cat))txCat.insertAdjacentHTML("beforeend",`<option>${esc(t.cat)}</option>`);
   if(t.type!=="transfer")txCat.value=t.cat;
   txDate.value=t.date;txAcct.value=t.acct;txTo.value=t.to||"";txDesc.value=t.desc||"";txAmt.value=t.amt;
-  txSubmit.textContent="Save changes";txCancel.hidden=false;entryTitle.textContent="Edit entry";
+  txSubmit.textContent="Save changes";txCancel.hidden=false;entryTitle.textContent="Edit entry";lblRep.hidden=true;lblUntil.hidden=true;
   txMsg.textContent="Editing the "+fm(t.amt)+" entry from "+t.date.slice(8)+" "+MONTHS[+t.date.slice(5,7)-1]+".";
   entryCard.scrollIntoView({behavior:"smooth",block:"start"});txAmt.focus({preventScroll:true})}
-function endEdit(){editing=null;txSubmit.textContent="Add";txCancel.hidden=true;entryTitle.textContent="Add an entry"}
+function endEdit(){editing=null;txSubmit.textContent="Add";txCancel.hidden=true;entryTitle.textContent="Add an entry";lblRep.hidden=false;lblUntil.hidden=!txRep.value}
 txCancel.addEventListener("click",()=>{endEdit();txAmt.value="";txDesc.value="";txMsg.textContent="Edit cancelled."});
 function monthTx(ym){return S.tx.filter(t=>t.date.slice(0,7)===ym)}
 function sumType(list,type){return list.filter(t=>t.type===type).reduce((a,t)=>a+t.amt,0)}
@@ -508,7 +534,7 @@ function renderTracker(){
   });
   catTable.innerHTML=`<table><thead><tr><th>Category</th><th>Budget</th><th>Actual</th><th>Remaining</th><th>Used</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
   txList.innerHTML=list.length?`<table><thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Note</th><th>Account</th><th>Amount</th><th></th></tr></thead><tbody>${
-    list.map(t=>`<tr><td>${+t.date.slice(8)} ${MONTHS[+t.date.slice(5,7)-1]}</td><td><span class="pill ${t.type}">${tLabel(t)}</span></td><td style="text-align:left">${esc(t.cat)}</td><td style="text-align:left">${esc(t.desc||"")}</td><td class="acc">${acctCell(t)}</td>
+    list.map(t=>`<tr><td>${+t.date.slice(8)} ${MONTHS[+t.date.slice(5,7)-1]}</td><td><span class="pill ${t.type}">${tLabel(t)}</span></td><td style="text-align:left">${esc(t.cat)}</td><td style="text-align:left">${esc(t.desc||"")}${t.rule?'<small>↻ recurring</small>':""}</td><td class="acc">${acctCell(t)}</td>
     <td class="${t.type==="income"?"pos":""}">${t.type==="income"?"+":t.type==="transfer"?"⇄ ":"−"}${fm(t.amt)}</td><td class="acts"><button class="x" data-edit="${t.id}" aria-label="Edit entry">✎</button><button class="x" data-tx="${t.id}" aria-label="Delete entry">×</button></td></tr>`).join("")}</tbody></table>`
     :`<div class="empty">No entries for ${MONTHS[m-1]} ${y} yet. Add your pay, bills and spending above as they happen and the totals, budget comparison and year view update straight away.</div>`;
 }
@@ -518,14 +544,20 @@ txForm.addEventListener("submit",e=>{e.preventDefault();const amt=parseFloat(txA
   if(ut==="expense"&&!repArmed){const from=S.accounts.find(a=>a.id===txAcct.value),txt=(txCat.value+" "+txDesc.value).toLowerCase();
     const debtNames=S.accounts.filter(a=>isDebt(a.kind)&&a.id!==txAcct.value).map(a=>a.name.toLowerCase());
     if(/repay|pay ?off|instal+ment|card payment/.test(txt)||debtNames.some(n=>n&&txt.includes(n))||(from&&isDebt(from.kind)&&/repay|payment/.test(txt))){
-      repArmed=true;txMsg.textContent="This looks like a repayment. To bring an Afterpay, Zip or card balance down, choose Type → Repayment. Tap "+txSubmit.textContent+" again to save it as an expense anyway.";return}}
+      repArmed=true;txMsg.textContent="This looks like a repayment. To bring a loan, Afterpay, Zip or card balance down, choose Type → Repayment. Tap "+txSubmit.textContent+" again to save it as an expense anyway.";return}}
   repArmed=false;
   if(!txAcct.value){txMsg.textContent="Add an account on the Accounts tab first.";return}
   if(type==="transfer"&&(!txTo.value||txTo.value===txAcct.value)){txMsg.textContent="Choose two different accounts for a transfer.";return}
   if(hasTo&&txTo.value===txAcct.value){txMsg.textContent="The from and to accounts must be different.";return}
   const rec={date:txDate.value,type,cat:isRepay?"Repayment":type==="transfer"?"Transfer":txCat.value,desc:txDesc.value.trim()||(isRepay?"Repayment":""),amt,acct:txAcct.value,to:hasTo?txTo.value:""};
   let msg;
-  if(editing){const t=S.tx.find(x=>x.id===editing);if(t){Object.assign(t,rec);t.clr=(t.clr||[]).filter(x=>x===rec.acct||x===rec.to)}endEdit();msg="Saved changes to the "+fm(amt)+" entry."}
+  if(!editing&&txRep.value){
+    const r={id:uid(),type:rec.type,cat:rec.cat,desc:rec.desc,amt,acct:rec.acct,to:rec.to,freq:txRep.value,start:rec.date,anchor:+rec.date.slice(8),next:rec.date,until:txUntil.value||"",paused:false};
+    if(r.until&&r.until<r.start){txMsg.textContent="The Until date is before the first payment date.";return}
+    S.rules.push(r);const n=runRecurring();
+    msg=`Set up ${rec.desc||rec.cat}, ${fm(amt)} ${FL[r.freq].toLowerCase()} from ${dLbl(r.start)}. `+(n?`Added ${n} ${n===1?"payment":"payments"} up to today. Next due ${dLbl(r.next)}.`:`The first payment will be added on ${dLbl(r.start)}.`);
+    txRep.value="";txUntil.value="";lblUntil.hidden=true}
+  else if(editing){const t=S.tx.find(x=>x.id===editing);if(t){Object.assign(t,rec);t.clr=(t.clr||[]).filter(x=>x===rec.acct||x===rec.to)}endEdit();msg="Saved changes to the "+fm(amt)+" entry."}
   else{S.tx.push({id:uid(),...rec,clr:[]});
     msg=isRepay?(()=>{const b=balance(rec.to);return "Paid "+fm(amt)+" off "+acctName(rec.to)+" from "+acctName(rec.acct)+". "+acctName(rec.to)+(b<0?" now owes "+fm(-b)+".":" is now paid off.")})():
       type==="transfer"?"Moved "+fm(amt)+" from "+acctName(rec.acct)+" to "+acctName(rec.to)+".":
@@ -645,22 +677,46 @@ ledTable.addEventListener("click",entryClick);
 
 /* ---------- accounts ---------- */
 function renderAcctCards(){let cash=0,owed=0;const mt=monthTx(curMonth);
-  acctCards.innerHTML=S.accounts.map(a=>{const b=balance(a.id),debt=isDebt(a.kind);
-    if(b<0&&debt)owed+=-b;else cash+=b;
+  const hide=OPEN["bs-all"]!==true;bsHide.checked=hide;
+  const unused=a=>Math.abs(balance(a.id))<0.005&&!(+a.opening)&&!S.tx.some(t=>t.acct===a.id||t.to===a.id)&&!S.rules.some(r=>r.acct===a.id||r.to===a.id);
+  let hidden=0;
+  const row=a=>{const b=balance(a.id),debt=isDebt(a.kind);
     let inn=0,out=0;mt.forEach(t=>{const e=eff(t,a.id);if(e>0)inn+=e;else out-=e});
-    const lim=+a.limit||0,avail=debt&&lim?`<br>${fm(Math.max(0,lim+Math.min(b,0)))} available of ${fm(lim)} limit`:"";
+    const lim=+a.limit||0,avail=debt&&lim?` · ${fm(Math.max(0,lim+Math.min(b,0)))} available of ${fm(lim)}`:"";
     const big=debt?fm(Math.abs(b)):fm(b),lbl=debt?(b<0?"Owed":b>0.004?"In credit ⚠":"Nothing owed"):"Balance";
-    const lr=lastRec(a.id);
-    return `<details class="card acct fold" data-fold="a-${a.id}"${isOpen("a-"+a.id)?" open":""}><summary><span class="chev" aria-hidden="true">›</span>
-      <div style="min-width:0"><div class="aname">${esc(a.name)}</div><div class="note">${KINDS[a.kind]||"Account"}</div></div>
+    const lr=lastRec(a.id),show=x=>debt?fm(-x):fm(x);
+    // running balance, newest 8 entries
+    let run=opening(a.id);const all=S.tx.map((t,i)=>({t,i})).filter(o=>o.t.acct===a.id||o.t.to===a.id).sort((x,y)=>x.t.date.localeCompare(y.t.date)||x.i-y.i)
+      .map(({t})=>{const e=eff(t,a.id);run+=e;return {t,e,run}});
+    const recent=all.slice(-8).reverse();
+    const mini=recent.length?`<div class="scroll"><table class="mini"><thead><tr><th>Date</th><th>Details</th><th>Amount<br><span style="font-weight:500">${debt?"owed after":"balance after"}</span></th></tr></thead><tbody>${
+      recent.map(({t,e,run})=>`<tr><td>${+t.date.slice(8)} ${MONTHS[+t.date.slice(5,7)-1]}</td><td class="details">${esc(t.desc||t.cat)}<small>${tLabel(t)} · ${t.type==="transfer"||(t.type==="savings"&&t.to)?(t.acct===a.id?"to "+esc(acctName(t.to)):"from "+esc(acctName(t.acct))):esc(t.cat)}</small></td>
+        <td><b class="${e>0?"pos":""}">${e>0?"+":"−"}${fm(Math.abs(e))}</b><small class="${(debt?run>0.004:run<0)?"neg":""}">${show(run)}</small></td></tr>`).join("")}</tbody></table></div>
+      ${all.length>8?`<div class="note">Showing the latest 8 of ${all.length} entries.</div>`:""}`
+      :`<div class="note">No entries yet. ${debt?"Starting amount owed":"Starting balance"}: ${show(opening(a.id))}.</div>`;
+    return `<details class="bsrow fold" data-fold="a-${a.id}"${isOpen("a-"+a.id)?" open":""}><summary><span class="chev" aria-hidden="true">›</span>
+      <span class="bn">${esc(a.name)}<small>${KINDS[a.kind]||"Account"}</small></span>
       <span class="sumr ${(debt?b<0:b<0)?"neg":""}">${big}<small>${lbl}</small></span></summary>
+      <div class="bsbody">
       <div class="note">${curLabel}: in ${fm(inn)} · out ${fm(out)}${avail}</div>
       ${debt&&b>0.004?`<div class="note neg">This shows ${fm(b)} in credit, so the app thinks the provider owes you. If you actually owe ${fm(+a.opening>0?+a.opening:b)}, tap the button below. Record future repayments with the Repayment entry type.</div>
         ${+a.opening>0?`<div><button class="btn sm" type="button" data-flip="${a.id}">Change to ${fm(+a.opening)} owed</button></div>`:""}`:""}
+      ${mini}
       ${lr?`<div class="note ${lr.diff?"neg":"pos"}">${lr.diff?"Reconciled with "+fm(Math.abs(lr.diff))+" difference":"✓ Reconciled"} to ${+lr.date.slice(8)} ${MONTHS[+lr.date.slice(5,7)-1]} ${lr.date.slice(0,4)}</div>`:'<div class="note">Not reconciled yet</div>'}
-      <div class="row" style="gap:6px;justify-content:flex-start;margin-top:4px">${debt?`<button class="btn ghost sm" type="button" data-repay="${a.id}">Record repayment</button>`:""}<button class="btn ghost sm" type="button" data-rec="${a.id}">Reconcile</button><button class="btn ghost sm" type="button" data-led="${a.id}">Ledger</button></div></details>`}).join("")||'<div class="empty">No accounts yet. Tap “Add account” below.</div>';
-  aCash.textContent=fm(cash);aOwed.textContent=fm(owed);aOwed.className="v "+(owed>0?"neg":"");
-  aNet.textContent=fm(cash-owed);aNet.className="v "+(cash-owed<0?"neg":"pos");
+      <div class="row" style="gap:6px;justify-content:flex-start">${debt?`<button class="btn ghost sm" type="button" data-repay="${a.id}">Record repayment</button>`:""}<button class="btn ghost sm" type="button" data-rec="${a.id}">Reconcile</button><button class="btn ghost sm" type="button" data-led="${a.id}">Full ledger</button></div>
+      </div></details>`};
+  let have="",owe="";
+  S.accounts.forEach(a=>{const b=balance(a.id),debt=isDebt(a.kind);
+    if(debt)owed+=-b;else cash+=b;
+    if(hide&&unused(a)){hidden++;return}
+    if(debt)owe+=row(a);else have+=row(a)});
+  const net=cash-owed;
+  acctCards.innerHTML=S.accounts.length?`<div class="bs-grp"><span>Money you have</span><b class="${cash<0?"neg":""}">${fm(cash)}</b></div>${have||'<div class="note" style="padding:10px 0">No bank, savings or cash accounts with money in them.</div>'}
+    <div class="bs-grp"><span>Money you owe</span><b class="${owed>0.004?"neg":""}">${fm(owed)}</b></div>${owe||'<div class="note" style="padding:10px 0">Nothing owed.</div>'}
+    <div class="bs-net"><span>Net worth</span><b class="${net<0?"neg":"pos"}">${fm(net)}</b></div>`
+    :'<div class="empty">No accounts yet. Tap “Add account”.</div>';
+  bsDate.textContent="as at "+dLbl(isoNow());
+  bsHideLbl.textContent=hide&&hidden?`Hide unused $0 accounts (${hidden} hidden)`:"Hide unused $0 accounts";
   S.accounts.forEach(a=>{const c=document.querySelector(`#acctTable [data-bal="${a.id}"]`);if(c){const b=balance(a.id);c.textContent=fm(b);c.className=b<0?"neg":""}});
 }
 function renderAcctTable(){
@@ -683,10 +739,13 @@ acctTable.addEventListener("change",e=>{if(e.target.dataset.f!=="kind")return;co
 acctTable.addEventListener("click",e=>{const b=e.target.closest("[data-adel]");if(!b)return;const a=S.accounts.find(x=>x.id===b.dataset.adel);
   const n=S.tx.filter(t=>t.acct===a.id||t.to===a.id).length;
   if(n){acctMsg.textContent=`${a.name} has ${n} ${n===1?"entry":"entries"}. Edit or delete ${n===1?"it":"them"} first, or rename the account instead.`;return}
+  const rn=S.rules.filter(r=>r.acct===a.id||r.to===a.id).length;
+  if(rn){acctMsg.textContent=`${a.name} is used by ${rn} recurring ${rn===1?"payment":"payments"}. Stop ${rn===1?"it":"them"} on the Monthly tracker tab first.`;return}
   if(S.accounts.length===1){acctMsg.textContent="Keep at least one account so entries have somewhere to go.";return}
   S.accounts=S.accounts.filter(x=>x.id!==a.id);renderAcctTable();fillAccts();save();acctMsg.textContent=`Removed ${a.name}.`});
 addAcct.addEventListener("click",()=>{const a={id:uid(),name:"New account",kind:"bank",opening:0,limit:0};OPEN.manage=true;document.querySelector('[data-fold="manage"]').open=true;S.accounts.push(a);renderAcctTable();fillAccts();save();
   const el=document.getElementById("an-"+a.id);el&&(el.focus(),el.select())});
+bsHide.addEventListener("change",()=>{OPEN["bs-all"]=!bsHide.checked;try{localStorage.setItem("mmm-open",JSON.stringify(OPEN))}catch(e){}renderAcctCards()});
 addAcct2.addEventListener("click",()=>{addAcct.click();document.querySelector('[data-fold="manage"]').scrollIntoView({behavior:"smooth",block:"start"})});
 acctCards.addEventListener("click",e=>{const fl=e.target.closest("[data-flip]");
   if(fl){const a=S.accounts.find(x=>x.id===fl.dataset.flip);if(a&&+a.opening>0){a.opening=-a.opening;save();renderAcctTable();fillAccts();renderSummary();acctMsg.textContent=`${a.name} now shows ${fm(-a.opening)} owed at the start.`}return}
@@ -1010,8 +1069,53 @@ resetBtn.addEventListener("click",()=>{if(!resetArmed){resetArmed=true;resetBtn.
   resetArmed=false;resetBtn.textContent="Reset";S=migrate(seed());endEdit();renderAll();save();dataMsg.textContent="Reset to the starting budget. Entries and accounts were cleared."});
 
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function renderAll(){Object.keys(GROUPS).forEach(renderGroup);renderSummary();fillAccts();renderTracker();renderLedger();renderAcctTable();renderRec();renderYear()}
-renderAll();
+/* ---------- recurring payments ---------- */
+const isoOf=n=>n.getFullYear()+"-"+pad(n.getMonth()+1)+"-"+pad(n.getDate());
+const isoNow=()=>isoOf(new Date());
+const dLbl=d=>+d.slice(8)+" "+MONTHS[+d.slice(5,7)-1]+" "+d.slice(0,4);
+function advance(ds,freq,anchor){const [y,m,d]=ds.split("-").map(Number);
+  if(freq==="week"||freq==="fortnight")return isoOf(new Date(y,m-1,d+(freq==="week"?7:14)));
+  const add={month:1,quarter:3,year:12}[freq]||1,t=m-1+add,yy=y+Math.floor(t/12),mm=t%12,last=new Date(yy,mm+1,0).getDate();
+  return yy+"-"+pad(mm+1)+"-"+pad(Math.min(anchor||d,last))}
+function runRecurring(){const now=isoNow();let n=0;
+  (S.rules||[]).forEach(r=>{if(r.paused)return;let g=0;
+    while(r.next<=now&&(!r.until||r.next<=r.until)&&g++<800){
+      S.tx.push({id:uid(),date:r.next,type:r.type,cat:r.cat,desc:r.desc,amt:r.amt,acct:r.acct,to:r.to,clr:[],rule:r.id});n++;r.next=advance(r.next,r.freq,r.anchor)}});
+  return n}
+const ruleEnded=r=>r.until&&r.next>r.until;
+let ruleDelArmed=null;
+function renderRules(){
+  const act=S.rules.filter(r=>!r.paused&&!ruleEnded(r)),nx=[...act].sort((a,b)=>a.next.localeCompare(b.next))[0];
+  ruleSum.innerHTML=S.rules.length?`${act.length} active${nx?`<small>Next: ${esc(nx.desc||nx.cat)} ${+nx.next.slice(8)} ${MONTHS[+nx.next.slice(5,7)-1]}</small>`:""}`:"";
+  ruleList.innerHTML=S.rules.length?`<table><thead><tr><th>Payment</th><th>Accounts</th><th>Amount</th><th>How often</th><th>Next due</th><th>Until</th><th></th></tr></thead><tbody>${
+    S.rules.map(r=>{const st=r.paused?"Paused":ruleEnded(r)?"Finished":dLbl(r.next);
+      return `<tr data-rid="${r.id}"><td class="details">${esc(r.desc||r.cat)}<small>${tLabel(r)}${r.type!=="transfer"?" · "+esc(r.cat):""}</small></td>
+      <td class="acc">${acctCell(r)}</td>
+      <td><input class="amt" id="ra-${r.id}" data-rf="amt" type="number" step="0.01" min="0" inputmode="decimal" value="${r.amt}" aria-label="Amount"></td>
+      <td><select id="rf-${r.id}" data-rf="freq" aria-label="How often">${["week","fortnight","month","quarter","year"].map(k=>`<option value="${k}"${k===r.freq?" selected":""}>${FL[k]}</option>`).join("")}</select></td>
+      <td class="${r.paused||ruleEnded(r)?"calc":""}">${st}</td>
+      <td><input type="date" id="ru-${r.id}" data-rf="until" value="${r.until||""}" aria-label="Until"></td>
+      <td class="acts"><button class="btn ghost sm" type="button" data-rpause="${r.id}">${r.paused?"Resume":"Pause"}</button> <button class="x" type="button" data-rstop="${r.id}" aria-label="Stop this recurring payment">${ruleDelArmed===r.id?"Stop?":"×"}</button></td></tr>`}).join("")}</tbody></table>`
+    :'<div class="empty">No recurring payments yet. In the entry form above, fill in a payment and set Repeat to how often it happens, e.g. rent every fortnight or a loan repayment every month.</div>';
+}
+ruleList.addEventListener("change",e=>{const tr=e.target.closest("tr[data-rid]"),f=e.target.dataset.rf;if(!tr||!f)return;const r=S.rules.find(x=>x.id===tr.dataset.rid);if(!r)return;
+  if(f==="amt"){const v=parseFloat(e.target.value);if(!(v>0)){ruleMsg.textContent="Enter an amount above $0.";return}r.amt=v;ruleMsg.textContent=`${r.desc||r.cat} is now ${fm(v)} from ${dLbl(r.next)}. Past payments are unchanged.`}
+  else if(f==="freq"){r.freq=e.target.value;ruleMsg.textContent=`${r.desc||r.cat} now repeats ${FL[r.freq].toLowerCase()}. Next due ${dLbl(r.next)}.`}
+  else if(f==="until"){r.until=e.target.value||"";ruleMsg.textContent=r.until?`${r.desc||r.cat} will stop after ${dLbl(r.until)}.`:`${r.desc||r.cat} now repeats with no end date.`}
+  const n=runRecurring();save();setTimeout(()=>{if(n)renderAll();else renderRules()},0)});
+ruleList.addEventListener("click",e=>{const p=e.target.closest("[data-rpause]"),x=e.target.closest("[data-rstop]");
+  if(p){const r=S.rules.find(q=>q.id===p.dataset.rpause);if(!r)return;r.paused=!r.paused;
+    if(!r.paused){const now=isoNow();let g=0;while(r.next<now&&g++<800)r.next=advance(r.next,r.freq,r.anchor);ruleMsg.textContent=`Resumed. Payments you missed while paused weren't added. Next due ${dLbl(r.next)}.`;runRecurring()}
+    else ruleMsg.textContent=`Paused ${r.desc||r.cat}. Nothing more will be added until you resume it.`;
+    save();renderAll();return}
+  if(x){const id=x.dataset.rstop;if(ruleDelArmed!==id){ruleDelArmed=id;renderRules();setTimeout(()=>{if(ruleDelArmed===id){ruleDelArmed=null;renderRules()}},4000);return}
+    const r=S.rules.find(q=>q.id===id);S.rules=S.rules.filter(q=>q.id!==id);ruleDelArmed=null;save();renderRules();
+    ruleMsg.textContent=`Stopped ${r?(r.desc||r.cat):"it"}. Payments already added stay in your entries.`}});
+txRep.addEventListener("change",()=>{lblUntil.hidden=!txRep.value});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){const n=runRecurring();if(n){save();renderAll();txMsg.textContent=`Added ${n} recurring ${n===1?"payment":"payments"} that came due.`}}});
+
+function renderAll(){Object.keys(GROUPS).forEach(renderGroup);renderSummary();fillAccts();renderTracker();renderLedger();renderAcctTable();renderRec();renderYear();renderRules()}
+{const n=runRecurring();if(n)save();renderAll();if(n){txMsg.textContent=`Added ${n} recurring ${n===1?"payment":"payments"} that came due.`;statusEl.textContent=`Added ${n} recurring ${n===1?"payment":"payments"}`}}
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 
